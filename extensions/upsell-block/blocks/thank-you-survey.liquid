@@ -1,0 +1,103 @@
+<div class="remass-survey-box" id="remass-survey-{{ block.id }}" hidden>
+  <h3 class="remass-survey-title" id="remass-survey-q-{{ block.id }}">How did you hear about us?</h3>
+  <div class="remass-survey-row">
+    <select class="remass-survey-select" id="remass-survey-ans-{{ block.id }}">
+      <option value="">Select an option...</option>
+      <option value="Google Search">Google Search</option>
+      <option value="Instagram / TikTok">Instagram / TikTok</option>
+      <option value="Facebook">Facebook</option>
+      <option value="Friend / Referral">Friend / Referral</option>
+      <option value="Other">Other</option>
+    </select>
+    <button type="button" class="remass-survey-btn" id="remass-survey-btn-{{ block.id }}">Submit</button>
+  </div>
+  <div class="remass-survey-msg" id="remass-survey-msg-{{ block.id }}" hidden>Thanks for your feedback!</div>
+</div>
+
+<style>
+  .remass-survey-box {
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    padding: 16px;
+    margin: 16px 0;
+  }
+  .remass-survey-title {
+    margin: 0 0 10px;
+  }
+  .remass-survey-row {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .remass-survey-select {
+    flex: 1;
+    min-width: 180px;
+    padding: 8px 10px;
+    border-radius: 6px;
+    border: 1px solid #ccc;
+  }
+  .remass-survey-btn {
+    padding: 8px 16px;
+    border: none;
+    border-radius: 6px;
+    background: #008060;
+    color: #fff;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .remass-survey-msg {
+    margin-top: 8px;
+    color: #008060;
+    font-weight: 600;
+    font-size: 14px;
+  }
+</style>
+
+<script>
+  (function () {
+    var box = document.getElementById("remass-survey-{{ block.id }}");
+    var qEl = document.getElementById("remass-survey-q-{{ block.id }}");
+    var select = document.getElementById("remass-survey-ans-{{ block.id }}");
+    var btn = document.getElementById("remass-survey-btn-{{ block.id }}");
+    var msg = document.getElementById("remass-survey-msg-{{ block.id }}");
+    if (!box || !qEl || !select || !btn || !msg) return;
+
+    var questionText = "How did you hear about us?";
+
+    fetch("/apps/upsell/survey")
+      .then(function (r) { return r.json(); })
+      .then(function (data) {
+        if (!data.enabled) return;
+        questionText = data.question || questionText;
+        qEl.textContent = questionText;
+        box.hidden = false;
+      })
+      .catch(function () {});
+
+    btn.addEventListener("click", function () {
+      var answer = select.value;
+      if (!answer) return;
+      btn.disabled = true;
+      fetch("/apps/upsell/survey", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ question: questionText, answer: answer })
+      })
+        .then(function () {
+          msg.hidden = false;
+          select.disabled = true;
+        })
+        .catch(function () {
+          btn.disabled = false;
+        });
+    });
+  })();
+</script>
+
+{% schema %}
+{
+  "name": "Post-Purchase Survey",
+  "target": "section",
+  "settings": []
+}
+{% endschema %}

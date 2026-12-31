@@ -1,0 +1,318 @@
+<div class="upsell-box" id="upsell-{{ block.id }}" data-product-id="{{ product.id }}" hidden>
+  <h3 class="upsell-heading" id="upsell-heading-{{ block.id }}">{{ block.settings.heading }}</h3>
+  <div class="upsell-card" id="upsell-card-{{ block.id }}"></div>
+</div>
+
+<style>
+  .upsell-box {
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    padding: 16px;
+    margin: 16px 0;
+  }
+  .upsell-heading {
+    margin: 0 0 12px;
+  }
+  .upsell-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .upsell-link {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    text-decoration: none;
+    color: inherit;
+    flex: 1;
+    min-width: 180px;
+  }
+  .upsell-img {
+    width: 72px;
+    height: 72px;
+    object-fit: cover;
+    border-radius: 6px;
+  }
+  .upsell-name {
+    font-weight: 600;
+  }
+  .upsell-badge {
+    display: inline-block;
+    margin-left: 6px;
+    padding: 2px 6px;
+    border-radius: 4px;
+    background: var(--remass-badge, #d72c0d);
+    color: #fff;
+    font-size: 11px;
+    font-weight: 600;
+  }
+  .upsell-price-old {
+    text-decoration: line-through;
+    opacity: 0.6;
+    margin-right: 6px;
+  }
+  .upsell-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .upsell-variant-select {
+    padding: 7px 10px;
+    border-radius: 6px;
+    border: 1px solid #ccc;
+    font-size: 13px;
+    background: #fff;
+  }
+  .upsell-add-btn {
+    padding: 8px 14px;
+    border: none;
+    border-radius: 6px;
+    background: var(--remass-accent, #008060);
+    color: #fff;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .upsell-add-btn:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+  .upsell-decline-btn {
+    padding: 8px 12px;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+    background: #fff;
+    color: #333;
+    font-size: 13px;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .upsell-cart-link {
+    font-size: 13px;
+    font-weight: 600;
+    color: #008060;
+    text-decoration: underline;
+    white-space: nowrap;
+  }
+</style>
+
+<script>
+  (function () {
+    var box = document.getElementById("upsell-{{ block.id }}");
+    var headingEl = document.getElementById("upsell-heading-{{ block.id }}");
+    var card = document.getElementById("upsell-card-{{ block.id }}");
+    if (!box || !card) return;
+
+    var productId = box.getAttribute("data-product-id");
+
+    function loadOffer(query) {
+      var activeOffer = null;
+      fetch("/apps/upsell/offer?" + query)
+        .then(function (r) { return r.json(); })
+        .then(function (data) {
+          if (data.settings && data.settings.widgetHeading && headingEl) {
+            headingEl.textContent = data.settings.widgetHeading;
+          }
+          if (data.settings && data.settings.accentColor) {
+            box.style.setProperty("--remass-accent", data.settings.accentColor);
+          }
+          if (data.settings && data.settings.badgeColor) {
+            box.style.setProperty("--remass-badge", data.settings.badgeColor);
+          }
+          if (!data.offer || !data.offer.recommendedProductHandle) return null;
+          activeOffer = data.offer;
+          return fetch("/products/" + data.offer.recommendedProductHandle + ".js")
+            .then(function (r) { return r.json(); });
+        })
+        .then(function (p) {
+          if (!p || !activeOffer) return;
+
+          var currency = (window.Shopify && Shopify.currency && Shopify.currency.active) || "";
+          var discount = Number(activeOffer.discountPercent || 0);
+          var variants = p.variants || [];
+          var selectedVariant = variants.find(function (v) { return v.available; }) || variants[0];
+          if (!selectedVariant) return;
+
+          card.innerHTML = "";
+          var row = document.createElement("div");
+          row.className = "upsell-row";
+
+          var link = document.createElement("a");
+          link.href = p.url;
+          link.className = "upsell-link";
+          link.addEventListener("click", function () {
+            fetch("/apps/upsell/offer", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ offerId: activeOffer.id, event: "click" })
+            }).catch(function () {});
+          });
+
+          if (p.featured_image) {
+            var img = document.createElement("img");
+            img.src = p.featured_image;
+            img.alt = p.title;
+            img.className = "upsell-img";
+            link.appendChild(img);
+          }
+
+          var info = document.createElement("div");
+          var name = document.createElement("div");
+          name.className = "upsell-name";
+          name.textContent = p.title;
+
+          if (discount > 0) {
+            var badge = document.createElement("span");
+            badge.className = "upsell-badge";
+            badge.textContent = discount + "% OFF";
+            name.appendChild(badge);
+          }
+
+          var priceEl = document.createElement("div");
+          function renderPrice(variant) {
+            priceEl.innerHTML = "";
+            var originalPrice = variant.price / 100;
+            var finalPrice = discount > 0 ? originalPrice * (1 - discount / 100) : originalPrice;
+            if (discount > 0) {
+              var oldSpan = document.createElement("span");
+              oldSpan.className = "upsell-price-old";
+              oldSpan.textContent = originalPrice.toFixed(2) + " " + currency;
+              priceEl.appendChild(oldSpan);
+            }
+            var newSpan = document.createElement("span");
+            newSpan.textContent = finalPrice.toFixed(2) + " " + currency;
+            priceEl.appendChild(newSpan);
+          }
+          renderPrice(selectedVariant);
+
+          info.appendChild(name);
+          info.appendChild(priceEl);
+          link.appendChild(info);
+          row.appendChild(link);
+
+          var actions = document.createElement("div");
+          actions.className = "upsell-actions";
+
+          if (variants.length > 1) {
+            var select = document.createElement("select");
+            select.className = "upsell-variant-select";
+            variants.forEach(function (v) {
+              var opt = document.createElement("option");
+              opt.value = String(v.id);
+              opt.textContent = v.title + (v.available ? "" : " (Sold out)");
+              opt.disabled = !v.available;
+              if (v.id === selectedVariant.id) opt.selected = true;
+              select.appendChild(opt);
+            });
+            select.addEventListener("change", function () {
+              var found = variants.find(function (v) { return String(v.id) === select.value; });
+              if (found) {
+                selectedVariant = found;
+                renderPrice(selectedVariant);
+              }
+            });
+            actions.appendChild(select);
+          }
+
+          if (selectedVariant.available) {
+            var btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "upsell-add-btn";
+            btn.textContent = "Add to Cart";
+            btn.addEventListener("click", function () {
+              var originalPrice = selectedVariant.price / 100;
+              btn.disabled = true;
+              btn.textContent = "Adding...";
+              fetch("/cart/add.js", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                  items: [{
+                    id: selectedVariant.id,
+                    quantity: 1,
+                    properties: discount > 0 ? {
+                      _upsell_offer_id: String(activeOffer.id),
+                      _upsell_discount: discount + "%"
+                    } : {
+                      _upsell_offer_id: String(activeOffer.id)
+                    }
+                  }]
+                })
+              })
+                .then(function () {
+                  if (activeOffer.discountCode) {
+                    return fetch("/discount/" + encodeURIComponent(activeOffer.discountCode)).catch(function () {});
+                  }
+                })
+                .then(function () {
+                  return fetch("/apps/upsell/offer", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                      offerId: activeOffer.id,
+                      event: "conversion",
+                      price: originalPrice
+                    })
+                  }).catch(function () {});
+                })
+                .then(function () {
+                  if (activeOffer.nextOfferId) {
+                    loadOffer("offerId=" + activeOffer.nextOfferId);
+                    return;
+                  }
+                  btn.textContent = "Added!";
+                  if (!actions.querySelector(".upsell-cart-link")) {
+                    var cartLink = document.createElement("a");
+                    cartLink.href = "/cart";
+                    cartLink.className = "upsell-cart-link";
+                    cartLink.textContent = "View Cart →";
+                    actions.appendChild(cartLink);
+                  }
+                })
+                .catch(function () {
+                  btn.disabled = false;
+                  btn.textContent = "Add to Cart";
+                });
+            });
+            actions.appendChild(btn);
+          }
+
+          if (activeOffer.downsellOfferId) {
+            var declineBtn = document.createElement("button");
+            declineBtn.type = "button";
+            declineBtn.className = "upsell-decline-btn";
+            declineBtn.textContent = "No thanks";
+            declineBtn.addEventListener("click", function () {
+              loadOffer("offerId=" + activeOffer.downsellOfferId);
+            });
+            actions.appendChild(declineBtn);
+          }
+
+          row.appendChild(actions);
+          card.appendChild(row);
+          box.hidden = false;
+        })
+        .catch(function () {});
+    }
+
+    loadOffer("productId=" + productId);
+  })();
+</script>
+
+{% schema %}
+{
+  "name": "Upsell Offer",
+  "target": "section",
+  "settings": [
+    {
+      "type": "text",
+      "id": "heading",
+      "label": "Heading",
+      "default": "You may also like"
+    }
+  ]
+}
+{% endschema %}

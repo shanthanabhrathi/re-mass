@@ -1,0 +1,11 @@
+api_version = "2026-10"
+
+[[extensions]]
+type = "checkout_post_purchase"
+name = "post-purchase-upsell"
+handle = "post-purchase-upsell"
+uid = "605817b1-8b84-d458-6e77-878311e962ab7fca9c3b"
+
+[[extensions.targeting]]
+module = "./src/index.jsx"
+target = "purchase.post-purchase.render"

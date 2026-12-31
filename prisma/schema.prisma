@@ -1,0 +1,99 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Session {
+  id            String    @id
+  shop          String
+  state         String
+  isOnline      Boolean   @default(false)
+  scope         String?
+  expires       DateTime?
+  accessToken   String
+  userId        BigInt?
+  firstName     String?
+  lastName      String?
+  email         String?
+  accountOwner  Boolean   @default(false)
+  locale        String?
+  collaborator  Boolean?  @default(false)
+  emailVerified Boolean?  @default(false)
+  refreshToken        String?
+  refreshTokenExpires DateTime?
+}
+
+model UpsellOffer {
+  id                       Int      @id @default(autoincrement())
+  shop                     String
+  title                    String
+  mainProductId            String
+  mainProductTitle         String
+  recommendedProductId     String
+  recommendedProductTitle  String
+  recommendedProductHandle String   @default("")
+  discountPercent          Int      @default(0)
+  shopifyDiscountId        String?
+  discountCode             String?
+  showInCart               Boolean  @default(true)
+  isActive                 Boolean  @default(true)
+  minCartValue             Float    @default(0)
+  maxCartValue             Float    @default(0)
+  minCartQty               Int      @default(0)
+  nextOfferId              Int?
+  downsellOfferId          Int?
+  abGroup                  String   @default("A")
+  views                    Int      @default(0)
+  clicks                   Int      @default(0)
+  conversions              Int      @default(0)
+  revenue                  Float    @default(0)
+  createdAt                DateTime @default(now())
+}
+
+model ShopSettings {
+  id                     Int      @id @default(autoincrement())
+  shop                   String   @unique
+  widgetHeading          String   @default("You may also like")
+  cartHeading            String   @default("Complete your order")
+  enableProductUpsell    Boolean  @default(true)
+  enableCartUpsell       Boolean  @default(true)
+  enablePostPurchase     Boolean  @default(true)
+  enableThankYouSurvey   Boolean  @default(true)
+  surveyQuestion         String   @default("How did you hear about us?")
+  accentColor            String   @default("#008060")
+  badgeColor             String   @default("#d72c0d")
+  maxOffersToShow        Int      @default(1)
+  updatedAt              DateTime @updatedAt
+}
+
+model OrderAttribution {
+  id            Int      @id @default(autoincrement())
+  shop          String
+  orderId       String   @unique
+  orderNumber   String   @default("")
+  totalPrice    Float    @default(0)
+  upsellRevenue Float    @default(0)
+  offerIds      String   @default("")
+  createdAt     DateTime @default(now())
+}
+
+model PostPurchaseSurvey {
+  id        Int      @id @default(autoincrement())
+  shop      String
+  orderId   String   @default("")
+  question  String
+  answer    String
+  createdAt DateTime @default(now())
+}
+
+model User {
+  id           Int      @id @default(autoincrement())
+  email        String   @unique
+  name         String?
+  passwordHash String
+  createdAt    DateTime @default(now())
+}
