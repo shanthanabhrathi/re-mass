@@ -1,7 +1,7 @@
 # Learn more about configuring your app at https://shopify.dev/docs/apps/tools/cli/configuration
 
-client_id = "57b9c32cafd9c66eb7c67543c853c756"
-application_url = "https://example.com"
+client_id = "411e88d6a94dfe00b563aa31ee696998"
+application_url = "https://re-mass.onrender.com"
 embedded = true
 name = "Re mass"
 
@@ -71,10 +71,9 @@ api_version = "2026-10"
   query_filter = "product.status:'ACTIVE'"
 
 [auth]
-redirect_urls = [ "https://example.com/api/auth" ]
+redirect_urls = [ "https://re-mass.onrender.com/api/auth" ]
 
 [build]
-include_config_on_deploy = true
 automatically_update_urls_on_dev = true
 
 

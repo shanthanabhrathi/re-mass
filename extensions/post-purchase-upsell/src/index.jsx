@@ -15,7 +15,7 @@ import {
   View,
 } from "@shopify/post-purchase-ui-extensions-react";
 
-const APP_URL = "";
+const APP_URL = "https://re-mass.onrender.com";
 
 extend("Checkout::PostPurchase::ShouldRender", async ({ inputData, storage }) => {
   if (!APP_URL) {
