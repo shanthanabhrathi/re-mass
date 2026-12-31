@@ -117,6 +117,15 @@ export async function requireAppContext(request) {
   const user = await requireUser(request);
   const url = new URL(request.url);
   const shopParam = url.searchParams.get("shop");
+  const isShopifyEmbedded =
+    url.searchParams.get("embedded") === "1" ||
+    Boolean(url.searchParams.get("id_token")) ||
+    Boolean(url.searchParams.get("hmac"));
+
+  if (isShopifyEmbedded) {
+    const auth = await authenticate.admin(request);
+    return { user, admin: auth.admin, session: auth.session };
+  }
 
   const offlineSession = await db.session.findFirst({
     where: {
@@ -127,10 +136,13 @@ export async function requireAppContext(request) {
   });
 
   if (offlineSession) {
-    const { admin, session } = await unauthenticated.admin(offlineSession.shop);
-    return { user, admin, session };
+    try {
+      const { admin, session } = await unauthenticated.admin(offlineSession.shop);
+      return { user, admin, session };
+    } catch {
+      return { user, admin: null, session: null };
+    }
   }
 
-  const auth = await authenticate.admin(request);
-  return { user, admin: auth.admin, session: auth.session };
+  return { user, admin: null, session: null };
 }

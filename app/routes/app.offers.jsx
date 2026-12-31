@@ -7,6 +7,9 @@ import db from "../db.server";
 // Get all offers of this store
 export const loader = async ({ request }) => {
   const { session } = await requireAppContext(request);
+  if (!session) {
+    return { offers: [] };
+  }
   const offers = await db.upsellOffer.findMany({
     where: { shop: session.shop },
     orderBy: { createdAt: "desc" },
@@ -17,6 +20,9 @@ export const loader = async ({ request }) => {
 // Delete one offer
 export const action = async ({ request }) => {
   const { admin, session } = await requireAppContext(request);
+  if (!admin || !session) {
+    return { error: "Please connect your Shopify store first." };
+  }
   const form = await request.formData();
   const id = Number(form.get("id"));
 

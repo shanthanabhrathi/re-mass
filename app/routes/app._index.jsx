@@ -5,6 +5,19 @@ import db from "../db.server";
 
 export const loader = async ({ request }) => {
   const { session } = await requireAppContext(request);
+  if (!session) {
+    return {
+      offers: [],
+      stats: {
+        activeOffers: 0,
+        totalOffers: 0,
+        totalViews: 0,
+        totalConversions: 0,
+        upsellRevenue: "0.00",
+        conversionRate: "0",
+      },
+    };
+  }
 
   const allOffers = await db.upsellOffer.findMany({
     where: { shop: session.shop },

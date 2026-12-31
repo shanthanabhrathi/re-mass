@@ -7,6 +7,15 @@ import db from "../db.server";
 
 export const loader = async ({ request }) => {
   const { admin, session } = await requireAppContext(request);
+  if (!admin || !session) {
+    return {
+      products: [],
+      offers: [],
+      initialEditOffer: null,
+      shopConnected: false,
+    };
+  }
+
   const url = new URL(request.url);
   const editIdParam = Number(url.searchParams.get("id"));
 
@@ -38,11 +47,15 @@ export const loader = async ({ request }) => {
     products: result.data.products.nodes,
     offers,
     initialEditOffer,
+    shopConnected: true,
   };
 };
 
 export const action = async ({ request }) => {
   const { admin, session } = await requireAppContext(request);
+  if (!admin || !session) {
+    return { error: "Please connect your Shopify store first." };
+  }
   const form = await request.formData();
   const intent = String(form.get("intent") || "create");
 
@@ -197,7 +210,7 @@ const selectStyle = {
 };
 
 export default function Upsell() {
-  const { products, offers, initialEditOffer } = useLoaderData();
+  const { products, offers, initialEditOffer, shopConnected } = useLoaderData();
   const fetcher = useFetcher();
   const [editingId, setEditingId] = useState(initialEditOffer?.id ?? null);
   const [offerTitle, setOfferTitle] = useState(initialEditOffer?.title ?? "");
@@ -348,6 +361,28 @@ export default function Upsell() {
 
   return (
     <s-page heading={editingId ? "Edit Upsell Offer" : "Upsell Offers"}>
+      {!shopConnected && (
+        <s-section heading="Connect Your Shopify Store">
+          <s-paragraph>
+            No Shopify store is connected to this database yet. Connect your store to load products and create upsell offers.
+          </s-paragraph>
+          <a
+            href="/auth/login?shop=re-mass-upsell-store.myshopify.com"
+            style={{
+              display: "inline-block",
+              padding: "10px 16px",
+              borderRadius: "8px",
+              background: "#008060",
+              color: "#ffffff",
+              textDecoration: "none",
+              fontWeight: 600,
+              fontSize: "14px",
+            }}
+          >
+            Connect re-mass-upsell-store.myshopify.com
+          </a>
+        </s-section>
+      )}
       <s-section heading={editingId ? "Edit Offer" : "Create Offer"}>
         <s-paragraph>
           Create or update product and cart upsell recommendations with optional discounts.

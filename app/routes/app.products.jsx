@@ -4,6 +4,9 @@ import { requireAppContext } from "../auth.server";
 
 export const loader = async ({ request }) => {
   const { admin } = await requireAppContext(request);
+  if (!admin) {
+    return { products: [] };
+  }
 
   const response = await admin.graphql(`
     query {

@@ -7,6 +7,29 @@ export const loader = async ({ request }) => {
   const url = new URL(request.url);
   const range = url.searchParams.get("range") || "all";
 
+  if (!session) {
+    return {
+      range,
+      offers: [],
+      orders: [],
+      surveys: [],
+      abStats: [
+        { group: "A", count: 0, views: 0, conversions: 0, rate: "0.0", revenue: "0.00" },
+        { group: "B", count: 0, views: 0, conversions: 0, rate: "0.0", revenue: "0.00" },
+      ],
+      summary: {
+        totalViews: 0,
+        totalClicks: 0,
+        totalConversions: 0,
+        estimatedRevenue: "0.00",
+        verifiedOrderRevenue: "0.00",
+        verifiedOrderCount: 0,
+        ctr: "0.0",
+        conversionRate: "0.0",
+      },
+    };
+  }
+
   let since = null;
   if (range === "7d") {
     since = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);

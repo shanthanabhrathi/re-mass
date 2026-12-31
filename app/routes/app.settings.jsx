@@ -6,9 +6,9 @@ import db from "../db.server";
 export const loader = async ({ request }) => {
   const { session } = await requireAppContext(request);
 
-  const settings = await db.shopSettings.findUnique({
-    where: { shop: session.shop },
-  });
+  const settings = session
+    ? await db.shopSettings.findUnique({ where: { shop: session.shop } })
+    : null;
 
   return {
     settings: settings || {
@@ -28,6 +28,9 @@ export const loader = async ({ request }) => {
 
 export const action = async ({ request }) => {
   const { session } = await requireAppContext(request);
+  if (!session) {
+    return { error: "Please connect your Shopify store first." };
+  }
   const form = await request.formData();
 
   const widgetHeading = String(form.get("widgetHeading") || "").trim() || "You may also like";
