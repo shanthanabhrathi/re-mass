@@ -99,8 +99,8 @@ export default function PrivacyPolicy() {
         <p>
           If you have any questions about this Privacy Policy or wish to request
           data access or deletion, please contact us at:{" "}
-          <a href="mailto:shanthanabharathi532@gmail.com">
-            shanthanabharathi532@gmail.com
+          <a href="mailto:info@corsosoft.com">
+            info@corsosoft.com
           </a>
         </p>
       </main>
