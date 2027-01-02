@@ -364,23 +364,42 @@ export default function Upsell() {
       {!shopConnected && (
         <s-section heading="Connect Your Shopify Store">
           <s-paragraph>
-            No Shopify store is connected to this database yet. Connect your store to load products and create upsell offers.
+            No Shopify store is connected yet. Enter your store domain to connect and load products.
           </s-paragraph>
-          <a
-            href="/auth/login?shop=re-mass-upsell-store.myshopify.com"
-            style={{
-              display: "inline-block",
-              padding: "10px 16px",
-              borderRadius: "8px",
-              background: "#008060",
-              color: "#ffffff",
-              textDecoration: "none",
-              fontWeight: 600,
-              fontSize: "14px",
-            }}
+          <form
+            method="get"
+            action="/auth/login"
+            style={{ display: "flex", gap: "8px", flexWrap: "wrap", alignItems: "center" }}
           >
-            Connect re-mass-upsell-store.myshopify.com
-          </a>
+            <input
+              type="text"
+              name="shop"
+              required
+              placeholder="your-store.myshopify.com"
+              style={{
+                padding: "9px 12px",
+                borderRadius: "8px",
+                border: "1px solid #8c9196",
+                fontSize: "14px",
+                minWidth: "240px",
+              }}
+            />
+            <button
+              type="submit"
+              style={{
+                padding: "10px 16px",
+                borderRadius: "8px",
+                border: "none",
+                background: "#008060",
+                color: "#ffffff",
+                fontWeight: 600,
+                fontSize: "14px",
+                cursor: "pointer",
+              }}
+            >
+              Connect Store
+            </button>
+          </form>
         </s-section>
       )}
       <s-section heading={editingId ? "Edit Offer" : "Create Offer"}>
